@@ -11,7 +11,7 @@ in one atomic step, so no burst of orders can push an account past its limit.
 
 ## Concept preview
 
-Animated mockup of the dashboard flow (made before the build; not a screen recording).
+Animated mockup of the dashboard flow (made before the build not a screen recording).
 
 
 https://github.com/user-attachments/assets/767c8b71-1ef6-41c9-b233-254081fa0483
