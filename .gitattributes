@@ -1,0 +1,3 @@
+# Store text files with LF line endings, whatever OS or editor touches them.
+# Stops Windows CRLF endings from breaking shell scripts and Docker builds.
+* text=auto eol=lf

@@ -1,0 +1,114 @@
+# Local infrastructure for the Real-Time Trading & Risk Engine.
+#
+#   docker compose up -d                       Postgres + Redis only (develop with `make`)
+#   docker compose --profile app up -d --build everything, dashboard on http://localhost:8080
+#
+# First time: cp .env.example .env   (then set POSTGRES_PASSWORD and JWT_SECRET)
+
+name: trading-risk-engine
+
+x-backend: &backend
+  build: ./backend
+  image: tre-backend:local
+  env_file: .env
+  environment:
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    LOG_JSON: "true"
+    CORS_ORIGINS: "http://localhost:8080"
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?missing - copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing - set it in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?missing - copy .env.example to .env}
+    ports:
+      # 127.0.0.1 = reachable from this machine only, not from your Wi-Fi network.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Postgres 18+ stores data in /var/lib/postgresql/18/docker, so the volume
+      # mounts the parent folder. Older guides mount /var/lib/postgresql/data,
+      # which fails on 18.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      # Checks over TCP, so the container is not marked healthy during first-time setup.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:8-alpine
+    # --appendonly yes: Redis also writes every change to disk (flushed once a second),
+    # so live risk state survives a container restart. Postgres stays the permanent
+    # record; Redis risk state can always be rebuilt from it.
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ---------------- application (profile "app") ----------------
+  api:
+    <<: *backend
+    profiles: ["app"]
+    command:
+      - sh
+      - -c
+      - alembic upgrade head && exec uvicorn tre.api.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    restart: unless-stopped
+
+  ingestor:
+    <<: *backend
+    profiles: ["app"]
+    command: ["python", "-m", "tre.marketdata"]
+    depends_on:
+      api:
+        condition: service_healthy # the API container runs the migrations
+    restart: unless-stopped
+
+  monitor:
+    <<: *backend
+    profiles: ["app"]
+    command: ["python", "-m", "tre.risk.monitor"]
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    profiles: ["app"]
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:

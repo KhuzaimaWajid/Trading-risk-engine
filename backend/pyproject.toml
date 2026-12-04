@@ -1,0 +1,71 @@
+[project]
+name = "tre"
+version = "0.1.0"
+description = "Real-time paper trading platform that enforces prop-firm risk rules"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "alembic>=1.14",
+    "argon2-cffi>=23.1",
+    "asyncpg>=0.30",
+    "fastapi>=0.115",
+    "httpx>=0.28",
+    "pydantic[email]>=2.10",
+    "pydantic-settings>=2.7",
+    "pyjwt>=2.10",
+    "redis[hiredis]>=5.2",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "uvicorn[standard]>=0.32",
+    "websockets>=14.1",
+]
+
+[project.scripts]
+tre-ingestor = "tre.marketdata.__main__:main"
+tre-monitor = "tre.risk.monitor:main"
+tre-strategy = "tre.strategy.__main__:main"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tre"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "RUF", "DTZ", "SIM"]
+ignore = ["E501"]  # the formatter wraps code; long strings are fine
+
+[tool.ruff.lint.isort]
+known-first-party = ["tre"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+packages = ["tre"]
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = ["asyncpg.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["integration: needs Postgres and Redis running (docker compose up -d)"]
