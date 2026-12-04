@@ -1,4 +1,4 @@
-# Real-Time Trading & Risk Engine
+  # Real-Time Trading & Risk Engine
 
 [![CI](https://github.com/khuzaimawajid/trading-risk-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/khuzaimawajid/trading-risk-engine/actions/workflows/ci.yml)
 
@@ -7,6 +7,13 @@ browser over WebSockets, and every order is checked against the account's loss l
 in one atomic step, so no burst of orders can push an account past its limit.
 
 **Stack:** Python 3.13 · FastAPI · PostgreSQL 18 · Redis 8 (pub/sub + Lua) · React 19 + TypeScript · WebSockets · Docker
+
+
+## Concept preview
+
+Animated mockup of the dashboard flow (made before the build; not a screen recording).
+https://github.com/user-attachments/assets/767c8b71-1ef6-41c9-b233-254081fa0483
+
 
 ## What it does
 
