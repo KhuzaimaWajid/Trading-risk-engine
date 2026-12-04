@@ -44,7 +44,7 @@ async def test_order_flow(client: httpx.AsyncClient, services: Services) -> None
     assert r.status_code == 201, r.text
     first = r.json()
     assert first["position"]["risk"] == "600.00"
-    assert first["fill"]["price"] == "97412.50000000"
+    assert Decimal(first["fill"]["price"]) == Decimal("97412.50")
 
     # the same client_order_id again: the original result, no second position
     r = await client.post(

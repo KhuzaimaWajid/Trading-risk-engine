@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import Select, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -58,7 +59,7 @@ async def recent(
     return list(reversed(result.all()))
 
 
-def range_query(symbol: str, start: datetime, end: datetime) -> Select[tuple[TickRow]]:
+def range_query(symbol: str, start: datetime, end: datetime) -> Select[Any]:
     """Trades in [start, end), in exchange order. Used by the backtester."""
     return (
         select(TickRow)

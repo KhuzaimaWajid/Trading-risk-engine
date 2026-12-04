@@ -13,6 +13,11 @@ from tre.risk.book import CloseResult, Decision, RiskBook, RollResult
 LUA_DIR = Path(__file__).parent / "lua"
 
 
+def _text(value: bytes | str) -> str:
+    """The client decodes replies to str; the type stubs also allow bytes."""
+    return value.decode() if isinstance(value, bytes) else value
+
+
 def _lua(name: str) -> str:
     return (LUA_DIR / f"{name}.lua").read_text(encoding="utf-8")
 
@@ -72,7 +77,7 @@ class RedisRiskGate:
         )
 
     async def init_state(self, account_id: int, book: RiskBook, *, force: bool) -> bool:
-        args = [
+        args: list[str | int] = [
             book.day,
             book.sod_balance_c,
             book.balance_c,
@@ -91,7 +96,8 @@ class RedisRiskGate:
         return int(res) == 1
 
     async def snapshot(self, account_id: int) -> RiskBook | None:
-        fields: dict[str, str] = await self._redis.hgetall(self._key(account_id))
+        raw = await self._redis.hgetall(self._key(account_id))
+        fields = {_text(k): _text(v) for k, v in raw.items()}
         return RiskBook.from_fields(fields) if fields else None
 
     async def delete(self, account_id: int) -> None:

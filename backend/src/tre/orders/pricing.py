@@ -34,7 +34,7 @@ class PriceBook:
         self._clock = clock
 
     async def latest(self, symbol: str) -> Quote:
-        raw: str | None = await self._redis.get(self._keys.last_price(symbol))
+        raw = await self._redis.get(self._keys.last_price(symbol))
         if raw is None:
             raise NoPrice(f"no price yet for {symbol}; is the ingestor running?", symbol=symbol)
         data = json.loads(raw)

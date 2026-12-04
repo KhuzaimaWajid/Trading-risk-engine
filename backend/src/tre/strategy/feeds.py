@@ -6,6 +6,7 @@ from datetime import datetime
 
 from redis.asyncio import Redis
 
+from tre.db.models import TickRow
 from tre.db.repositories import ticks as ticks_repo
 from tre.db.session import SessionFactory
 from tre.domain.tick import Tick
@@ -20,7 +21,8 @@ async def recorded_feed(
         stmt = ticks_repo.range_query(symbol, start, end).execution_options(yield_per=batch)
         result = await session.stream_scalars(stmt)
         async for row in result:
-            yield row.to_tick()
+            tick_row: TickRow = row
+            yield tick_row.to_tick()
 
 
 async def live_feed(redis: Redis, keys: Keys, symbol: str) -> AsyncIterator[Tick]:

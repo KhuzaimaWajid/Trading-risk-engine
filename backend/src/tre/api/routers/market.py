@@ -18,7 +18,7 @@ router = APIRouter(prefix="/market", tags=["market"])
 async def list_symbols(services: ServicesDep) -> list[SymbolOut]:
     out: list[SymbolOut] = []
     for symbol in services.settings.symbols:
-        raw: str | None = await services.redis.get(services.keys.last_price(symbol))
+        raw = await services.redis.get(services.keys.last_price(symbol))
         if raw is None:
             out.append(SymbolOut(symbol=symbol, price=None, ts=None))
             continue
